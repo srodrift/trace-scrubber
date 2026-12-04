@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-12-04T20:35:09.137Z",
+  "config": {
+    "traces": 50,
+    "injectionTraces": 5,
+    "seed": 42
+  },
+  "overall": {
+    "plantedValues": 495,
+    "leaked": 50,
+    "removed": 445,
+    "leakRatePct": 10.1,
+    "recallPct": 89.9
+  },
+  "supportedFormats": {
+    "plantedValues": 445,
+    "leaked": 0,
+    "removed": 445,
+    "leakRatePct": 0,
+    "recallPct": 100,
+    "beforeScrubLeakPct": 100
+  },
+  "flaggedNotRemoved": {
+    "count": 15,
+    "note": "Flagged for human review but still present in the export. Counted as leaked, not scrubbed."
+  },
+  "recallByCategory": {
+    "EMAIL": {
+      "planted": 50,
+      "removed": 50,
+      "recallPct": 100
+    },
+    "CREDIT_CARD": {
+      "planted": 100,
+      "removed": 100,
+      "recallPct": 100
+    },
+    "SSN": {
+      "planted": 50,
+      "removed": 50,
+      "recallPct": 100
+    },
+    "API_KEY": {
+      "planted": 50,
+      "removed": 50,
+      "recallPct": 100
+    },
+    "JWT/BEARER": {
+      "planted": 50,
+      "removed": 50,
+      "recallPct": 100
+    },
+    "NAME": {
+      "planted": 50,
+      "removed": 50,
+      "recallPct": 100
+    },
+    "PHONE": {
+      "planted": 50,
+      "removed": 50,
+      "recallPct": 100
+    },
+    "PASSWORD_FIELD": {
+      "planted": 45,
+      "removed": 45,
+      "recallPct": 100
+    }
+  },
+  "promptInjection": {
+    "traces": 5,
+    "plantedInPayloads": 40,
+    "leaked": 0,
+    "leakRatePct": 0
+  },
+  "voiceTraces": {
+    "traces": 5,
+    "plantedValues": 55,
+    "leaked": 10,
+    "supportedPlanted": 45,
+    "supportedLeaked": 0,
+    "leakRatePct": 18.2
+  },
+  "unsupportedFormats": {
+    "SPOKEN_DOB": {
+      "planted": 15,
+      "caught": 0,
+      "leaked": 15,
+      "flaggedButLeaked": 0,
+      "recallPct": 0
+    },
+    "INTL_PHONE": {
+      "planted": 15,
+      "caught": 0,
+      "leaked": 15,
+      "flaggedButLeaked": 0,
+      "recallPct": 0
+    },
+    "HF_TOKEN": {
+      "planted": 15,
+      "caught": 0,
+      "leaked": 15,
+      "flaggedButLeaked": 15,
+      "recallPct": 0
+    },
+    "SPOKEN_NAME": {
+      "planted": 5,
+      "caught": 0,
+      "leaked": 5,
+      "flaggedButLeaked": 0,
+      "recallPct": 0
+    }
+  },
+  "falsePositives": {
+    "controlValues": 545,
+    "altered": 0,
+    "ratePct": 0
+  },
+  "tokenConsistency": {
+    "checks": 100,
+    "passed": 100,
+    "pct": 100
+  },
+  "structurePreserved": {
+    "traces": 50,
+    "ok": 50,
+    "pct": 100
+  },
+  "potentialMissesFlaggedTotal": 15,
+  "leaks": [],
+  "note": "Overall = every planted sensitive value, including formats the detectors do not support. Supported-formats = the subset the detectors are designed for. Flagged values still present in the export count as leaks. Synthetic benchmark written by the same team as the detectors: it shows the system works as designed, not that real-world data is fully covered."
+}

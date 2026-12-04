@@ -1,0 +1,17 @@
+{
+  "name": "trace-scrubber",
+  "version": "1.0.0",
+  "description": "Privacy-preserving debugging for AI agent traces",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "eval": "node eval/run.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.22.3"
+  }
+}

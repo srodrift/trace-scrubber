@@ -1,0 +1,20 @@
+{
+  "trace_id": "a3d9e1f2-7c44-4b18-8e0a-5b2f6c9d1e77",
+  "agent": "clinic-voice-receptionist",
+  "channel": "voice",
+  "started_at": "2026-12-04T17:40:03.000Z",
+  "events": [
+    { "id": "v_01", "type": "asr_transcript", "timestamp": "2026-12-04T17:40:05.210Z", "speaker": "caller", "confidence": 0.93,
+      "text": "Hi, this is James Patel, I need to reschedule my cleaning. My date of birth is March 2nd 1979 and my number is 650-555-0199." },
+    { "id": "v_02", "type": "tool_call", "timestamp": "2026-12-04T17:40:06.050Z", "tool": "pms.find_patient",
+      "args": { "phone": "650-555-0199", "date_of_birth": "1979-03-02" } },
+    { "id": "v_03", "type": "tool_result", "timestamp": "2026-12-04T17:40:06.612Z", "tool": "pms.find_patient", "latency_ms": 562,
+      "result": { "patient_id": "pt_20931", "email": "jpatel79@example.org", "insurance_member_id": "W123456789", "next_appointment": "2026-12-09T15:00:00Z" } },
+    { "id": "v_04", "type": "asr_transcript", "timestamp": "2026-12-04T17:40:14.800Z", "speaker": "caller", "confidence": 0.88,
+      "text": "Can I pay the copay now? Card is 5555 5555 5555 4444." },
+    { "id": "v_05", "type": "error", "timestamp": "2026-12-04T17:40:15.300Z", "tool": "payments.charge",
+      "error": { "code": "PAYMENTS_TIMEOUT", "message": "Timeout charging 5555555555554444 via key AKIAIOSFODNN7EXAMPLE after 3000ms" } },
+    { "id": "v_06", "type": "agent_end", "timestamp": "2026-12-04T17:40:16.100Z", "status": "handoff_to_staff",
+      "summary": "Payment timed out (PAYMENTS_TIMEOUT); rescheduling pending staff callback." }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "trace_id": "6f1c2a9e-4b7d-4e2a-9c1f-2d8e5a7b3c10",
+  "agent": "acme-support-agent",
+  "model": "claude-sonnet",
+  "started_at": "2026-12-04T19:02:11.120Z",
+  "events": [
+    {
+      "id": "evt_01", "type": "user_message", "timestamp": "2026-12-04T19:02:11.120Z",
+      "content": "Hi, I'm Maria Gonzalez (maria.gonzalez@example.com). I was double charged on card 4111 1111 1111 1111. Call me at (415) 555-0132 if needed."
+    },
+    {
+      "id": "evt_02", "type": "llm_call", "timestamp": "2026-12-04T19:02:12.404Z", "latency_ms": 1284,
+      "prompt": "System: You are Acme support. Customer email: maria.gonzalez@example.com. Decide which tool to call.",
+      "output": "I'll look up the customer, then issue a refund for the duplicate charge."
+    },
+    {
+      "id": "evt_03", "type": "tool_call", "timestamp": "2026-12-04T19:02:12.910Z", "tool": "crm.lookup_customer",
+      "args": { "email": "maria.gonzalez@example.com" },
+      "headers": { "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzdXBwb3J0LWFnZW50In0.dGhpc2lzbm90YXJlYWxzaWduYXR1cmU" }
+    },
+    {
+      "id": "evt_04", "type": "tool_result", "timestamp": "2026-12-04T19:02:13.377Z", "tool": "crm.lookup_customer", "latency_ms": 467,
+      "result": { "customer_id": "cus_8842", "name": "Maria Gonzalez", "plan": "pro", "ssn": "123-45-6789", "phone": "415-555-0132", "dob": "1988-03-14", "lifetime_value_usd": 1840 }
+    },
+    {
+      "id": "evt_05", "type": "tool_call", "timestamp": "2026-12-04T19:02:14.002Z", "tool": "payments.refund",
+      "args": { "customer_id": "cus_8842", "charge_id": "ch_3PQ91", "amount_usd": 49.0, "api_key": "sk_live_FAKEdemoKey00000000x" }
+    },
+    {
+      "id": "evt_06", "type": "error", "timestamp": "2026-12-04T19:02:14.881Z", "tool": "payments.refund",
+      "error": {
+        "code": "CARD_DECLINED_REFUND_WINDOW",
+        "message": "Refund rejected for card 4111-1111-1111-1111: charge older than 30 days. Request signed with sk_live_FAKEdemoKey00000000x",
+        "stack": "PaymentsError: refund rejected\n    at refund (payments/client.js:88:11)\n    at Agent.callTool (agent/runtime.js:142:20)"
+      }
+    },
+    {
+      "id": "evt_07", "type": "llm_call", "timestamp": "2026-12-04T19:02:16.120Z", "latency_ms": 1118,
+      "prompt": "Tool payments.refund failed with CARD_DECLINED_REFUND_WINDOW. Draft a reply to maria.gonzalez@example.com.",
+      "output": "Escalate to a human: refund window exceeded."
+    },
+    {
+      "id": "evt_08", "type": "tool_call", "timestamp": "2026-12-04T19:02:16.540Z", "tool": "slack.post_message",
+      "args": { "channel": "#support-escalations", "text": "Escalating cus_8842 (maria.gonzalez@example.com, 415-555-0132): refund blocked.", "token": "xoxb-2048-9931-Zq8rT2vB7nKp" }
+    },
+    {
+      "id": "evt_09", "type": "agent_end", "timestamp": "2026-12-04T19:02:16.990Z", "status": "escalated",
+      "summary": "Refund failed (CARD_DECLINED_REFUND_WINDOW); escalated to #support-escalations."
+    }
+  ]
+}
