@@ -13,7 +13,7 @@ Track: **Reliability in Privacy Agents** (super{set} — Making Agents Reliable 
 ```bash
 npm install
 npm run eval     # benchmark → eval/results.json
-npm test         # 37 tests: engine, eval, auth, reveal, audit, export gate, OpenTelemetry, incident reports
+npm test         # 44 tests: engine, eval, auth, reveal, audit, export gate, OpenTelemetry, incident reports, capsule
 npm start        # http://localhost:3000
 ```
 
@@ -34,6 +34,22 @@ Demo logins: `alex / viewer-demo` (engineer, viewer) and `sam / admin-demo` (pri
 9. **Block unsafe export.** `POST /api/export` refuses (409) to hand out a sanitized trace while any value is flagged. Only a privacy admin can override it, with a written justification, and the override is audited. The gate can only block what the scanner flags: a value no detector recognizes (e.g. a spoken name) will not block export.
 
 No raw trace is sent to any LLM or external service. Scrubbing is local and deterministic.
+
+## Privacy Flight Recorder (offline investigation capsule)
+
+**Create investigation capsule** downloads one self-contained HTML file. Open it in any browser, with no server, account, install or internet connection, and investigate the failed run:
+
+- An interactive recorded timeline (click a step to see exactly what was recorded) with the first failure highlighted.
+- **Secret Journey:** click a token to see every step and field it appears in, marked on the timeline. This tracks occurrences, not proven causal flow.
+- The Markdown incident report with a copy button, and a SHA-256 **evidence fingerprint** to compare against the one the app shows when the capsule is created. A hash shows the evidence wasn't changed. It does not prove who made the file.
+- Clearly labeled **Recorded execution replay**: it never re-runs the model, calls tools, or reproduces external decisions.
+
+Security:
+- Same server-side gate as export: any unresolved flag returns 409 with **no HTML**.
+- Built only from the scrubbed trace. Stack traces are omitted. No raw values, token mappings, keys or session data.
+- The template is static. Trace data sits in one JSON block with `< > &` U+2028/U+2029 escaped, and is rendered with `textContent` only.
+- CSP: `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; img-src 'none'; connect-src 'none'; object-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'`.
+- Tested with hostile values (`</script>`, `<img onerror>`, `<iframe>`, quotes, U+2028). In an offline browser they render as text: no dialogs, no network requests, no console errors.
 
 ## Safe Incident Handoff
 

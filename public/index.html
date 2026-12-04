@@ -104,6 +104,7 @@
           <div class="row" style="margin-top:14px">
             <input id="ticket" placeholder="Ticket ID (optional), e.g. SUP-4412" style="min-width:240px">
             <button class="btn primary" onclick="createIncident()">Create incident report</button>
+            <button class="btn" onclick="createCapsule()">Create investigation capsule</button>
           </div>
           <div id="incidentOut" style="margin-top:12px"></div>
           <p class="muted">Export is refused while any value is flagged for review. The gate only knows about values it can flag: a sensitive value no detector recognizes (e.g. a spoken name) will not block export.</p>
@@ -257,6 +258,16 @@ async function createIncident() {
 }
 async function copyIncident(btn) { try { await navigator.clipboard.writeText(incident.markdown); btn.textContent = 'Copied ✓'; } catch { btn.textContent = 'Select the text to copy'; } }
 function downloadIncident() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([incident.markdown], { type: 'text/markdown' })); a.download = incident.filename; a.click(); }
+
+async function createCapsule() {
+  const r = await api('POST', '/api/capsule', { trace: original, ticket: $('ticket').value || undefined });
+  if (!r.ok) {
+    $('incidentOut').innerHTML = `<div class="note" style="background:var(--red-soft);color:var(--red)"><b>${r.status === 409 ? 'Capsule blocked.' : 'Could not create capsule.'}</b> ${esc(r.j.error)}${r.j.unresolved ? '<br>' + r.j.unresolved.map((m) => `${esc(m.path)}: <code>${esc(m.preview)}</code>`).join('<br>') : ''}</div>`;
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.j.html], { type: 'text/html' })); a.download = r.j.filename; a.click();
+  $('incidentOut').innerHTML = `<div class="stat"><span>Investigation capsule downloaded · <b>${esc(r.j.filename)}</b> · opens offline in any browser</span><span style="display:block;margin-top:6px">Evidence fingerprint (share separately so the recipient can compare):</span><code style="word-break:break-all">${esc(r.j.fingerprint)}</code></div>`;
+}
 
 const revealDlg = $('revealDlg'); let curTok = null;
 function openReveal(t) { curTok = t; $('dlgTok').textContent = t; $('reason').value = ''; $('dlgOut').innerHTML = me.role === 'admin' ? '' : '<div class="note">You are signed in as a viewer. The request will be denied, and the attempt logged.</div>'; revealDlg.showModal(); }
