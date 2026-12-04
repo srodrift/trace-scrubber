@@ -101,6 +101,11 @@
             <button class="btn" onclick="downloadReport()">Download redaction report</button>
           </div>
           <div id="exportMsg" style="margin-top:10px"></div>
+          <div class="row" style="margin-top:14px">
+            <input id="ticket" placeholder="Ticket ID (optional), e.g. SUP-4412" style="min-width:240px">
+            <button class="btn primary" onclick="createIncident()">Create incident report</button>
+          </div>
+          <div id="incidentOut" style="margin-top:12px"></div>
           <p class="muted">Export is refused while any value is flagged for review. The gate only knows about values it can flag: a sensitive value no detector recognizes (e.g. a spoken name) will not block export.</p>
         </div>
 
@@ -188,7 +193,7 @@ async function scrub() {
   const r = await api('POST', '/api/scrub', { trace: original });
   $('scrubBtn').disabled = false;
   if (!r.ok) { $('inputErr').textContent = r.j.error || 'Scrub failed'; return; }
-  last = r.j; $('exportMsg').innerHTML = ''; showResults();
+  last = r.j; $('exportMsg').innerHTML = ''; $('incidentOut').innerHTML = ''; incident = null; showResults();
 }
 
 function showResults() {
@@ -235,6 +240,23 @@ async function download(override) {
   $('exportMsg').innerHTML = `<div class="note" style="background:var(--red-soft);color:var(--red)"><b>${r.status === 409 ? 'Export blocked.' : 'Override refused.'}</b> ${esc(r.j.error)}${r.j.unresolved ? '<br>' + r.j.unresolved.map((m) => `${esc(m.path)}: <code>${esc(m.preview)}</code>`).join('<br>') : ''}</div>` + (r.status === 409 && me.role === 'admin' ? `<button class="btn" style="margin-top:8px" onclick="download(true)">Override as privacy admin…</button>` : '');
 }
 function downloadReport() { const { findings, counts, potentialMisses, preserved, disclaimer } = last.report; dl('redaction-report.json', { counts, preserved, potentialMisses, findings, disclaimer }); }
+
+let incident = null;
+async function createIncident() {
+  incident = null;
+  const r = await api('POST', '/api/incident', { trace: original, ticket: $('ticket').value || undefined });
+  if (!r.ok) {
+    // Blocked: the server sends no report body, so there is nothing to preview, copy or download.
+    $('incidentOut').innerHTML = `<div class="note" style="background:var(--red-soft);color:var(--red)"><b>${r.status === 409 ? 'Incident report blocked.' : 'Could not create report.'}</b> ${esc(r.j.error)}${r.j.unresolved ? '<br>' + r.j.unresolved.map((m) => `${esc(m.path)}: <code>${esc(m.preview)}</code>`).join('<br>') : ''}</div>`;
+    return;
+  }
+  incident = r.j;
+  $('incidentOut').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><span><span class="pill">✓ Sanitized incident report</span> <span class="muted">report ${esc(incident.reportId)}</span></span>
+    <span class="row"><button class="btn" onclick="copyIncident(this)">Copy Markdown</button><button class="btn" onclick="downloadIncident()">Download .md</button></span></div><pre id="incidentMd"></pre>`;
+  $('incidentMd').textContent = incident.markdown;
+}
+async function copyIncident(btn) { try { await navigator.clipboard.writeText(incident.markdown); btn.textContent = 'Copied ✓'; } catch { btn.textContent = 'Select the text to copy'; } }
+function downloadIncident() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([incident.markdown], { type: 'text/markdown' })); a.download = incident.filename; a.click(); }
 
 const revealDlg = $('revealDlg'); let curTok = null;
 function openReveal(t) { curTok = t; $('dlgTok').textContent = t; $('reason').value = ''; $('dlgOut').innerHTML = me.role === 'admin' ? '' : '<div class="note">You are signed in as a viewer. The request will be denied, and the attempt logged.</div>'; revealDlg.showModal(); }

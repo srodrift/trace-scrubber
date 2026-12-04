@@ -13,7 +13,7 @@ Track: **Reliability in Privacy Agents** (super{set} — Making Agents Reliable 
 ```bash
 npm install
 npm run eval     # benchmark → eval/results.json
-npm test         # 31 tests: engine, eval, auth, reveal, audit, export gate, OpenTelemetry
+npm test         # 37 tests: engine, eval, auth, reveal, audit, export gate, OpenTelemetry, incident reports
 npm start        # http://localhost:3000
 ```
 
@@ -34,6 +34,16 @@ Demo logins: `alex / viewer-demo` (engineer, viewer) and `sam / admin-demo` (pri
 9. **Block unsafe export.** `POST /api/export` refuses (409) to hand out a sanitized trace while any value is flagged. Only a privacy admin can override it, with a written justification, and the override is audited. The gate can only block what the scanner flags: a value no detector recognizes (e.g. a spoken name) will not block export.
 
 No raw trace is sent to any LLM or external service. Scrubbing is local and deterministic.
+
+## Safe Incident Handoff
+
+After scrubbing, **Create incident report** turns a failed agent run into a Markdown report an engineer can paste into GitHub, Jira or Slack. It contains a summary, the first failure (code, tool, step, time), sanitized error evidence, a timeline table, where each token appears, and a privacy check. Stack traces, the original trace, raw values and token mappings are never included.
+
+- Built only from the scrubbed trace. The report module never sees raw values, the vault or the key.
+- **Same server-side gate as export:** if anything is flagged, `/api/incident` returns 409 with **no report body**, so nothing can be previewed, copied or downloaded. There is no override on this path.
+- The ticket ID you type and the filename are sanitized too. Titles come from scrubbed fields.
+- Deterministic: the same trace gives the same report and report ID.
+- Every report says that unsupported formats may remain undetected. It is never labeled universally safe.
 
 ## OpenTelemetry integration (proof of concept)
 

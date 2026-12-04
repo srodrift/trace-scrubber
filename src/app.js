@@ -6,6 +6,7 @@ const { loadMaster, deriveKeys } = require('./keys');
 const { scrubTrace } = require('./scrubber');
 const { Vault } = require('./vault');
 const { AuditLog } = require('./audit');
+const { buildIncidentReport } = require('./incident');
 
 // Demo identities. Role is decided ONLY by the server from the session, never by the client.
 function demoUsers() {
@@ -99,6 +100,20 @@ function createApp({ dataDir = path.join(__dirname, '..', '.data') } = {}) {
     }
     const entry = audit.append({ ...base, outcome: 'allowed' });
     res.json({ status: 'override', scrubbed, unresolved, auditSeq: entry.seq });
+  });
+
+  // Safe Incident Handoff: Markdown report built ONLY from the scrubbed trace.
+  // Same gate as export: unresolved flags block it, and there is no override on this path.
+  app.post('/api/incident', requireUser, (req, res) => {
+    const { trace, ticket } = req.body || {};
+    if (!trace || typeof trace !== 'object') return res.status(400).json({ error: 'Body must be { "trace": <JSON object> }' });
+    const { scrubbed, report } = scrubTrace(trace, { tokenKey, vault });
+    vault.flush();
+    if (report.potentialMisses.length) {
+      return res.status(409).json({ status: 'blocked', error: 'Incident report blocked: the scanner flagged values it could not classify. Resolve them before sharing.', unresolved: report.potentialMisses });
+    }
+    const safeTicket = typeof ticket === 'string' ? scrubTrace({ t: ticket.slice(0, 80) }, { tokenKey }).scrubbed.t : undefined;
+    res.json({ status: 'ok', ...buildIncidentReport(scrubbed, report, { ticket: safeTicket }) });
   });
 
   app.post('/api/reveal', requireUser, (req, res) => {
