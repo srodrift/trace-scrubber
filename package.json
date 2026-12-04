@@ -6,12 +6,15 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "eval": "node eval/run.js"
+    "eval": "node eval/run.js",
+    "otel-demo": "node examples/otel-agent-demo.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-trace-base": "^2.12.1",
     "express": "^4.22.3"
   }
 }

@@ -55,6 +55,8 @@ function suspiciousFragments(str) {
   for (let frag of str.split(/[\s"'`,;()<>[\]{}=]+/)) {
     frag = frag.replace(/[.:!?]+$/, '');
     if (/\.(js|ts|py|go|java|rb|cs)(:\d+)*$/.test(frag)) continue; // stack-trace file paths
+    if (/[/\\]|^node:/.test(frag) && /:\d+(:\d+)?$/.test(frag)) continue; // stack-frame locations (e.g. node:internal/vm:209:10)
+    if (/^[A-Za-z_$.<>]+$/.test(frag)) continue; // digit-free identifiers (function / class names)
     if (frag.length < 20 || UUID_RE.test(frag) || ISO_RE.test(frag) || /^https?:/.test(frag)) continue;
     if (new RegExp(`^${TOKEN_RE.source}$`).test(frag)) continue;
     const classes = [/[a-z]/, /[A-Z]/, /\d/].filter((r) => r.test(frag)).length;

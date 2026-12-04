@@ -13,7 +13,7 @@ Track: **Reliability in Privacy Agents** (super{set} — Making Agents Reliable 
 ```bash
 npm install
 npm run eval     # benchmark → eval/results.json
-npm test         # 23 tests: engine, eval, auth, reveal, audit, export gate
+npm test         # 31 tests: engine, eval, auth, reveal, audit, export gate, OpenTelemetry
 npm start        # http://localhost:3000
 ```
 
@@ -34,6 +34,31 @@ Demo logins: `alex / viewer-demo` (engineer, viewer) and `sam / admin-demo` (pri
 9. **Block unsafe export.** `POST /api/export` refuses (409) to hand out a sanitized trace while any value is flagged. Only a privacy admin can override it, with a written justification, and the override is audited. The gate can only block what the scanner flags: a value no detector recognizes (e.g. a spoken name) will not block export.
 
 No raw trace is sent to any LLM or external service. Scrubbing is local and deterministic.
+
+## OpenTelemetry integration (proof of concept)
+
+`ScrubbingSpanProcessor` (`src/otel.js`) is a real OpenTelemetry `SpanProcessor`. It wraps the processor that feeds your exporter and sanitizes each finished span **before** it leaves the service:
+
+```js
+const { BasicTracerProvider, BatchSpanProcessor } = require('@opentelemetry/sdk-trace-base');
+const { ScrubbingSpanProcessor } = require('./src/otel');
+
+const provider = new BasicTracerProvider({
+  spanProcessors: [new ScrubbingSpanProcessor(new BatchSpanProcessor(yourExporter), { tokenKey, vault, onDrop: console.warn })],
+});
+```
+
+```bash
+npm run otel-demo   # same agent run: raw exporter vs. scrubbed exporter vs. unknown-credential case
+```
+
+- **Scrubbed:** span attributes, event attributes (including `exception.message` / `exception.stacktrace` from `recordException`), and the status message. Dotted keys use their last segment for field rules (`tool.result.ssn` → `ssn`). `tool.name`, `agent.name`, `service.name` and similar are not treated as person names.
+- **Preserved unchanged:** span and trace IDs, parent links, names, kind, start/end time, status code, event names and order, links, resource. The original span is never mutated. Downstream gets a read-only view.
+- **Fail closed:** if sanitizing a span throws, or the scanner flags a value it cannot classify, that span is **not forwarded**. `onDrop` gets the span name and ID, the reason, and attribute paths. Values are never included.
+- **Same tokens and vault as the app:** pass `app.locals.scrubContext` (`{ tokenKey, vault }`) and tokens from OTel spans can be revealed by an admin through `/api/reveal`, with the same audit trail (tested).
+- **Outside the boundary:** span names, resource attributes, link attributes, and every unsupported format listed in the benchmark below. This is a proof of concept for the integration point, not a packaged library. It is not wired to a hosted backend.
+
+Tested in `test/otel.test.js` with the real SDK and `InMemorySpanExporter`: a raw baseline leaks all 8 synthetic secrets, the scrubbed pipeline leaks none, structure is identical, both fail-closed paths are covered, and vault reveal is end-to-end.
 
 ## Benchmark (`npm run eval`, seed 42)
 
@@ -66,4 +91,4 @@ This benchmark was written by the same team as the detectors. It shows the syste
 
 ## Roadmap
 
-OpenTelemetry span processor and Langfuse/LangSmith export hooks, so scrubbing happens inline before traces leave the service; NER detector; per-tenant keys; policy-as-code for which roles can reveal which types.
+Package the OpenTelemetry processor (span names, resource attributes, OTLP/collector wiring); NER detector; per-tenant keys; policy-as-code for which roles can reveal which types.

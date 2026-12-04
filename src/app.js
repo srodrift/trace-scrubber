@@ -34,6 +34,9 @@ function createApp({ dataDir = path.join(__dirname, '..', '.data') } = {}) {
 
   const app = express();
   app.disable('x-powered-by');
+  // Shared scrubbing context, so in-process integrations (e.g. the OpenTelemetry
+  // processor) tokenize with the same key and write to the same vault the reveal flow uses.
+  app.locals.scrubContext = { tokenKey, vault };
   app.use(express.json({ limit: '5mb' }));
 
   app.use((req, _res, next) => {
