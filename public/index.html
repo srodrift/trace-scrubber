@@ -77,11 +77,27 @@
   textarea { resize:vertical; }
   .login-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; } @media (max-width:820px){ .login-grid { grid-template-columns:1fr; } }
   .login-grid button { text-align:left; padding:16px; } .login-grid button b { display:block; font-size:15px; } .login-grid button span { color:var(--muted); font-size:13px; }
+  .ba { border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .ba-head, .ba-row { display:grid; grid-template-columns:150px 1fr 1fr; }
+  .ba-head div { padding:9px 12px; font-size:12px; font-weight:600; letter-spacing:.02em; }
+  .ba-head .b { background:var(--red-soft); color:var(--red); } .ba-head .a { background:var(--green-soft); color:var(--green); } .ba-head .f { background:#F1EFE9; color:var(--muted); }
+  .ba-row div { padding:9px 12px; border-top:1px solid var(--line); font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; word-break:break-word; }
+  .ba-row .f { font-family:inherit; font-size:12.5px; color:var(--muted); }
+  .ba-row .b { background:#FFFBFA; } .ba-row.same .a::after { content:"  ✓ unchanged"; color:var(--green); font-family:-apple-system, sans-serif; font-weight:600; font-size:12px; }
+  .ba-row.flag .a::after { content:"  ⚠ flagged, not removed"; color:var(--amber); font-family:-apple-system, sans-serif; font-weight:600; font-size:12px; }
+  .ba-cap { font-size:12.5px; color:var(--muted); margin:8px 2px 0; }
+  @media (max-width:820px){ .ba-head, .ba-row { grid-template-columns:1fr; } .ba-head .f, .ba-row .f { display:none; } }
+  .share-grid { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:12px; margin-top:10px; } @media (max-width:820px){ .share-grid { grid-template-columns:1fr; } }
+  .opt { border:1px solid var(--line); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; background:#FCFBF8; }
+  .opt b { font-size:15px; } .opt span { color:var(--muted); font-size:13px; flex:1; }
+  .opt.hero-opt { border:1.5px solid var(--green); background:#fff; box-shadow:0 0 0 3px var(--green-soft); }
+  details.raw-full summary { cursor:pointer; }
+  #results { scroll-margin-top:96px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><h1>Trace Scrubber</h1><p>Debug your AI agents. Not your users' private lives.</p></div>
+  <div class="brand"><h1>Trace Scrubber</h1><p>Privacy flight recorder for AI agents</p></div>
   <div class="who" id="who"></div>
 </header>
 <section class="hero"><div class="hero-in">
@@ -124,39 +140,44 @@
 
       <div id="results" class="hidden">
         <div class="card">
-          <h2>2 · What changed</h2>
-          <div class="stats" id="stats"></div>
+          <h2>2 · What Trace Scrubber changed</h2>
+          <div id="ba"></div>
+          <div class="stats" id="stats" style="margin-top:14px"></div>
           <div style="margin-top:12px" id="typePills"></div>
           <div style="margin-top:10px" id="preserved"></div>
           <div id="misses" style="margin-top:12px"></div>
           <p class="muted" id="disclaimer" style="margin-top:12px"></p>
-          <div class="row" style="margin-top:8px">
-            <button class="btn" onclick="download()">Export sanitized JSON</button>
-            <button class="btn" onclick="downloadReport()">Download redaction report</button>
-          </div>
-          <div id="exportMsg" style="margin-top:10px"></div>
-          <div class="row" style="margin-top:14px">
-            <input id="ticket" placeholder="Ticket ID (optional), e.g. SUP-4412" style="min-width:240px">
-            <button class="btn primary" onclick="createIncident()">Create incident report</button>
-            <button class="btn" onclick="createCapsule()">Create investigation capsule</button>
-          </div>
-          <div id="incidentOut" style="margin-top:12px"></div>
-          <p class="muted">Export is refused while any value is flagged for review. The gate only knows about values it can flag: a sensitive value no detector recognizes (e.g. a spoken name) will not block export.</p>
         </div>
 
         <div class="card">
-          <h2>3 · Safe trace replay</h2>
-          <p class="muted">The agent's full execution, step by step, with every debugging detail intact and no raw personal data. Click a green token to request a reveal.</p>
+          <h2>3 · Investigate the failure</h2>
+          <p class="muted">The agent's full recorded execution, step by step, with every debugging detail intact. Click a green token to request a reveal (privacy admins only, audited).</p>
           <div class="tl" id="timeline"></div>
         </div>
 
-        <div class="card">
-          <h2>4 · Before and after</h2>
-          <div class="grid2">
-            <div><p class="muted">Original (stays in your browser)</p><pre id="orig"></pre></div>
-            <div><p class="muted">Sanitized (safe to share)</p><pre id="clean"></pre></div>
+        <div class="card share">
+          <h2>4 · Share this investigation</h2>
+          <p class="muted">Hand the evidence to another engineer. Every option runs the same server-side check: if anything is flagged for review, nothing is produced.</p>
+          <div class="row" style="margin:10px 0 4px">
+            <input id="ticket" placeholder="Ticket ID (optional), e.g. SUP-4412" style="min-width:240px">
           </div>
+          <div class="share-grid">
+            <div class="opt hero-opt"><b>✈️ Privacy Flight Recorder</b><span>One interactive HTML file with the timeline, the failure and Secret Journey. Opens offline, with no server, account or production access.</span><button class="btn primary" onclick="createCapsule()">Create investigation capsule</button></div>
+            <div class="opt"><b>📝 Incident report</b><span>Ticket-ready Markdown: summary, failure evidence, timeline, where each token appears.</span><button class="btn" onclick="createIncident()">Create incident report</button></div>
+            <div class="opt"><b>🧾 Raw exports</b><span>The sanitized trace as JSON, or the redaction report.</span><div class="row"><button class="btn" onclick="download()">Export sanitized JSON</button><button class="btn" onclick="downloadReport()">Redaction report</button></div></div>
+          </div>
+          <div id="exportMsg" style="margin-top:10px"></div>
+          <div id="incidentOut" style="margin-top:12px"></div>
+          <p class="muted">The gate only knows about values it can flag: a sensitive value no detector recognizes (e.g. a spoken name) will not block sharing.</p>
         </div>
+
+        <details class="card raw-full">
+          <summary><b>Full trace, before and after (JSON)</b></summary>
+          <div class="grid2" style="margin-top:12px">
+            <div><p class="muted">Original · synthetic sensitive data (stays in your browser)</p><pre id="orig"></pre></div>
+            <div><p class="muted">Sanitized</p><pre id="clean"></pre></div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -266,6 +287,40 @@ function showResults() {
   $('orig').textContent = JSON.stringify(original, null, 2);
   $('clean').innerHTML = withTokens(JSON.stringify(scrubbed, null, 2));
   renderTimeline(scrubbed);
+  renderBeforeAfter();
+}
+
+function getAt(obj, path) {
+  const parts = path.match(/[^.[\]]+/g) || [];
+  return parts.reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+function renderBeforeAfter() {
+  const { scrubbed, report } = last;
+  const rows = [];
+  const evs = Array.isArray(original.events) ? original.events : [];
+  const failIdx = evs.findIndex((e) => e.type === 'error' || e.error);
+  const flagged = new Set(report.potentialMisses.map((m) => m.path));
+  if (failIdx >= 0 && evs[failIdx].error) {
+    const b = evs[failIdx].error, a = scrubbed.events[failIdx].error || {};
+    if (b.message !== undefined) rows.push({ f: `Step ${failIdx + 1} · error message`, b: b.message, a: a.message, flag: flagged.has(`events[${failIdx}].error.message`), flagPath: `events[${failIdx}].error.message` });
+    if (b.code !== undefined) rows.push({ f: `Step ${failIdx + 1} · error code`, b: b.code, a: a.code });
+  }
+  const seen = new Set();
+  for (const fd of report.findings) {
+    if (rows.length >= 7) break;
+    const after = getAt(scrubbed, fd.path), before = getAt(original, fd.path);
+    if (typeof before !== 'string' || after !== fd.token || seen.has(fd.token)) continue;
+    seen.add(fd.token);
+    rows.push({ f: fd.path.replace(/^events\[(\d+)\]\./, (m, i) => `Step ${+i + 1} · `), b: before, a: after });
+  }
+  for (const m of report.potentialMisses.slice(0, 2)) {
+    const before = getAt(original, m.path);
+    if (typeof before === 'string' && !rows.some((r) => r.flagPath === m.path)) rows.push({ f: m.path.replace(/^events\[(\d+)\]\./, (x, i) => `Step ${+i + 1} · `), b: before, a: getAt(scrubbed, m.path), flag: true, flagPath: m.path });
+  }
+  if (!rows.length) { $('ba').innerHTML = ''; return; }
+  $('ba').innerHTML = `<div class="ba"><div class="ba-head"><div class="f">Field</div><div class="b">Before · synthetic sensitive data</div><div class="a">After · what engineers see</div></div>` +
+    rows.map((r) => `<div class="ba-row ${r.a === r.b ? (r.flag ? 'flag' : 'same') : ''}"><div class="f">${esc(r.f)}</div><div class="b">${esc(r.b)}</div><div class="a">${withTokens(String(r.a))}</div></div>`).join('') +
+    `</div><p class="ba-cap">The original side uses only the trace already in your browser. The server never sends original values back. Error codes, tool names and timing stay unchanged so the failure stays debuggable.</p>`;
 }
 
 function renderTimeline(t) {
