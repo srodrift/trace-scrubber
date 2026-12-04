@@ -51,6 +51,32 @@
   .note { background:var(--amber-soft); color:var(--amber); border-radius:10px; padding:10px 12px; font-size:13px; }
   .bar { height:8px; background:#EFECE4; border-radius:6px; overflow:hidden; }
   .bar i { display:block; height:100%; background:var(--green); }
+  header { background:#1F1F1F; color:#FAF8F3; border-bottom:0; }
+  header .brand h1 { color:#fff; } header .brand p { color:#BDB8AC; }
+  header .who { color:#E8E4DA; } header .who .btn { background:transparent; color:#FAF8F3; border-color:#4A4844; }
+  .hero { background:#1F1F1F; color:#FAF8F3; padding:34px 28px 38px; }
+  .hero-in { max-width:1240px; margin:0 auto; padding:0 28px; }
+  @media (max-width:820px){ .hero { padding:24px 0 28px; } .hero-in { padding:0 16px; } }
+  .hero h2 { font-size:34px; line-height:1.15; letter-spacing:-.02em; margin:0 0 10px; max-width:780px; }
+  .hero h2 em { font-style:normal; color:#8FD3A6; }
+  .hero p { color:#BDB8AC; margin:0 0 22px; max-width:720px; font-size:15.5px; }
+  .flow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .flow span.step { background:#2B2A27; border:1px solid #3A3935; border-radius:999px; padding:6px 14px; font-size:13px; color:#E8E4DA; }
+  .flow span.step b { color:#8FD3A6; margin-right:6px; }
+  .flow i { color:#6B6B66; font-style:normal; }
+  .scenarios { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:6px 0 14px; }
+  @media (max-width:820px){ .scenarios { grid-template-columns:1fr; } .hero h2 { font-size:26px; } }
+  .scen { text-align:left; border:1.5px solid var(--line); background:#FCFBF8; border-radius:14px; padding:14px 16px; cursor:pointer; font:inherit; color:inherit; transition:border-color .15s, box-shadow .15s; }
+  .scen:hover { border-color:#B9D8C4; }
+  .scen.on { border-color:var(--green); background:#fff; box-shadow:0 0 0 3px var(--green-soft); }
+  .scen .ico { font-size:22px; } .scen b { display:block; font-size:15px; margin:6px 0 2px; } .scen p { margin:0 0 8px; color:var(--muted); font-size:13px; }
+  .scen .tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:999px; background:var(--red-soft); color:var(--red); margin:2px 4px 0 0; }
+  .scen .tag.amber { background:var(--amber-soft); color:var(--amber); }
+  .btn.big { padding:12px 22px; font-size:15.5px; border-radius:12px; }
+  details.raw summary { cursor:pointer; color:var(--muted); font-size:13px; margin:4px 0 8px; }
+  textarea { resize:vertical; }
+  .login-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; } @media (max-width:820px){ .login-grid { grid-template-columns:1fr; } }
+  .login-grid button { text-align:left; padding:16px; } .login-grid button b { display:block; font-size:15px; } .login-grid button span { color:var(--muted); font-size:13px; }
 </style>
 </head>
 <body>
@@ -58,13 +84,18 @@
   <div class="brand"><h1>Trace Scrubber</h1><p>Debug your AI agents. Not your users' private lives.</p></div>
   <div class="who" id="who"></div>
 </header>
+<section class="hero"><div class="hero-in">
+  <h2>Debug the AI <em>without exposing the human.</em></h2>
+  <p>A privacy flight recorder for AI agents. When an agent fails, Trace Scrubber replaces customer data with consistent tokens, keeps every step of the failure debuggable, and lets you hand the evidence to another engineer, even as an offline file.</p>
+  <div class="flow"><span class="step"><b>1</b>Capture</span><i>→</i><span class="step"><b>2</b>Protect</span><i>→</i><span class="step"><b>3</b>Hand off</span><i>→</i><span class="step"><b>4</b>Investigate offline</span><i>→</i><span class="step"><b>5</b>Prove &amp; control</span></div>
+</div></section>
 <main>
   <section id="loginCard" class="card">
-    <h2>Sign in (demo accounts)</h2>
+    <h2>Choose who you are (demo accounts)</h2>
     <p class="muted">Roles are assigned by the server from your session, not by anything the browser sends.</p>
-    <div class="row">
-      <button class="btn" onclick="login('alex','viewer-demo')">Alex · Engineer (viewer)</button>
-      <button class="btn" onclick="login('sam','admin-demo')">Sam · Privacy lead (admin)</button>
+    <div class="login-grid">
+      <button class="btn" onclick="login('alex','viewer-demo')"><b>Alex · Engineer (viewer)</b><span>Debugs failed agents. Sees tokens, never original values.</span></button>
+      <button class="btn" onclick="login('sam','admin-demo')"><b>Sam · Privacy lead (admin)</b><span>Can reveal an original value with a written reason. Every request is audited.</span></button>
     </div>
   </section>
 
@@ -77,14 +108,17 @@
 
     <section id="tab-scrub">
       <div class="card">
-        <h2>1 · Import an agent trace</h2>
-        <div class="row" style="margin-bottom:10px">
-          <select id="sampleSel"></select>
-          <button class="btn" onclick="loadSample()">Load sample</button>
-          <label class="btn">Upload JSON<input type="file" id="file" accept=".json,application/json" class="hidden"></label>
-          <button class="btn primary" id="scrubBtn" onclick="scrub()">Scrub trace</button>
+        <h2>1 · Pick a failed agent run</h2>
+        <p class="muted" style="margin-top:-6px">Synthetic traces shaped like real agent executions. All sensitive values are fake.</p>
+        <select id="sampleSel" class="hidden"></select>
+        <div class="scenarios" id="scenarios"></div>
+        <div class="row">
+          <button class="btn primary big" id="scrubBtn" onclick="scrub()">Scrub trace →</button>
+          <label class="btn">Or upload your own JSON trace<input type="file" id="file" accept=".json,application/json" class="hidden"></label>
         </div>
-        <textarea id="input" placeholder='Paste a JSON trace: { "events": [ ... ] }'></textarea>
+        <details class="raw" id="rawBox"><summary>View raw trace (what the agent logged, before scrubbing)</summary>
+          <textarea id="input" placeholder='Paste a JSON trace: { "events": [ ... ] }'></textarea>
+        </details>
         <p class="muted" id="inputErr"></p>
       </div>
 
@@ -182,10 +216,24 @@ async function init() {
   const order = ['support-agent-refund-failure.json', 'voice-agent-call-transcript.json', 'analytics-agent-unknown-credential.json'];
   samples.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   $('sampleSel').innerHTML = samples.map((s, i) => `<option value="${i}">${esc(labels[s.id] || s.id)}</option>`).join('');
+  const meta = {
+    'support-agent-refund-failure.json': { ico: '💳', title: 'Support agent · refund fails', desc: 'Looks up a customer, tries a $49 refund, the payment tool rejects it, and the agent escalates to Slack.', tags: ['email', 'card', 'SSN', 'API keys'] },
+    'voice-agent-call-transcript.json': { ico: '🎙️', title: 'Voice receptionist · call', desc: 'A caller reads out a phone number, birthday and card number. The payment times out.', tags: ['phone', 'DOB', 'card', 'AWS key'] },
+    'analytics-agent-unknown-credential.json': { ico: '📊', title: 'Analytics agent · unknown credential', desc: 'A tool call carries a credential no detector recognizes. Watch the export gate block it.', tags: ['unclassified secret'], amber: true },
+  };
+  $('scenarios').innerHTML = samples.map((s, i) => { const m = meta[s.id] || { ico: '🧾', title: s.id, desc: '', tags: [] };
+    return `<button class="scen" data-idx="${i}" onclick="pickSample(${i})"><span class="ico">${m.ico}</span><b>${esc(m.title)}</b><p>${esc(m.desc)}</p>${m.tags.map((t) => `<span class="tag ${m.amber ? 'amber' : ''}">${esc(t)}</span>`).join('')}</button>`; }).join('');
+  pickSample(0);
+}
+function pickSample(i) {
+  $('sampleSel').value = String(i);
+  document.querySelectorAll('.scen').forEach((b) => b.classList.toggle('on', b.dataset.idx === String(i)));
   loadSample();
+  $('results').classList.add('hidden'); $('inputErr').textContent = '';
 }
 function loadSample() { $('input').value = JSON.stringify(samples[$('sampleSel').value].trace, null, 2); }
-$('file').onchange = async (e) => { const f = e.target.files[0]; if (f) $('input').value = await f.text(); };
+$('sampleSel').onchange = () => pickSample(+$('sampleSel').value);
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('input').value = await f.text(); document.querySelectorAll('.scen').forEach((b) => b.classList.remove('on')); $('rawBox').open = true; $('results').classList.add('hidden'); };
 
 async function scrub() {
   $('inputErr').textContent = '';
@@ -195,6 +243,7 @@ async function scrub() {
   $('scrubBtn').disabled = false;
   if (!r.ok) { $('inputErr').textContent = r.j.error || 'Scrub failed'; return; }
   last = r.j; $('exportMsg').innerHTML = ''; $('incidentOut').innerHTML = ''; incident = null; showResults();
+  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function showResults() {
